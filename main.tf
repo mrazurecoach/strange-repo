@@ -23,6 +23,12 @@ resource "azurerm_virtual_network" "vnet" {
   tags = var.tags
 }
 
+import {
+  to = azurerm_virtual_network.vnet
+
+  id = "/subscriptions/df50acc3-469c-49c3-a5a2-baad19f55a45/resourceGroups/RAJU-DEV-VNET-RGP/providers/Microsoft.Network/virtualNetworks/RAJU-DEV-VNET"
+}
+
 # Create Web Subnet
 
 resource "azurerm_subnet" "web" {
