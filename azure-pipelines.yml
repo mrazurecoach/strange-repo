@@ -1,0 +1,113 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- main
+
+variables:
+  azureServiceConnection: 'azdevops2azureterraform'
+  resourceGroup: 'devops-vnet-rgp'
+  storageAccount: 'devopsstrg'
+  containerName: 'realtimecntr'
+  location: 'eastus'
+  workingDirectory: '$(System.DefaultWorkingDirectory)'
+
+pool:
+ vmImage: 'windows-latest'
+
+stages:
+  - stage: buildstage
+    displayName: terraform buildstage
+    jobs:
+      - job: buildjob
+        displayName: terraform buildjob
+
+        steps:
+           - task: TerraformInstaller@1
+             displayName: 'Install Terraform'
+             inputs:
+               terraformVersion: 'latest'
+
+           - task: TerraformTask@5
+             displayName: 'Terraform Init'
+             inputs:
+               provider: 'azurerm'
+               command: 'init'
+               workingDirectory: '$(workingDirectory)'
+               backendServiceArm: 'azdevops2azureterraform'
+               backendAzureRmResourceGroupName: '$(resourceGroup)'
+               backendAzureRmStorageAccountName: '$(storageAccoun)'
+               backendAzureRmContainerName: '$(containerName)'
+               backendAzureRmKey: 'trf.tfstate'
+
+           - task: TerraformTask@5
+             displayName: 'Terraform Validate'
+             inputs:
+               provider: 'azurerm'
+               command: 'validate'
+               workingDirectory: '$(workingDirectory)'
+
+           - task: TerraformTask@5
+             displayName: 'Terraform Plan'
+             inputs:
+               provider: 'azurerm'
+               command: 'plan'
+               workingDirectory: '$(workingDirectory)'
+               environmentServiceNameAzureRM: 'azdevops2azureterraform'
+               commandOptions: '-out=tfplan'
+
+           - task: PublishPipelineArtifact@1
+             displayName: 'Terraform publish'
+             inputs:
+               targetPath: '$(workingDirectory)/tfplan'
+               artifact: 'infraobject'
+               publishLocation: 'pipeline'
+
+
+  - stage: deploystage
+    displayName: terrafrom deploy
+    dependsOn: buildstage
+    jobs:
+      - job: deployjob
+        displayName: terraform deployjob
+        
+        steps:
+           - task: TerraformInstaller@1
+             displayName: Install Terraform
+             inputs:
+               terraformVersion: 'latest'
+
+           - task: DownloadPipelineArtifact@2
+             inputs:
+               buildType: 'current'
+               artifactName: 'infraobject'
+               targetPath: '$(Pipeline.Workspace)/infraobject'
+
+           - task: TerraformTask@5
+             inputs:
+               provider: 'azurerm'
+               command: 'init'
+               workingDirectory: '$(workingDirectory)'
+               backendServiceArm: 'azdevops2azureterraform'
+               backendAzureRmResourceGroupName: '$(resourceGroup)'
+               backendAzureRmStorageAccountName: '$(storageAccoun)'
+               backendAzureRmContainerName: '$(containerName)'
+               backendAzureRmKey: 'trf.tfstate'
+
+
+           - task: TerraformTask@5
+             inputs:
+               provider: 'azurerm'
+               command: 'apply'
+               workingDirectory: '$(workingDirectory)'
+               commandOptions: '-auto-approve "$(Pipeline.Workspace)/infraobject/tfplan"'
+               environmentServiceNameAzureRM: 'azdevops2azureterraform'
+
+           
+
+           
+
+           
+
