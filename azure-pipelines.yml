@@ -41,6 +41,7 @@ stages:
                backendAzureRmStorageAccountName: '$(storageAccoun)'
                backendAzureRmContainerName: '$(containerName)'
                backendAzureRmKey: 'trf.tfstate'
+               commandOptions: 'azurerm_resource_group.rg /subscriptions/df50acc3-469c-49c3-a5a2-baad19f55a45/resourceGroups/RAJU-DEV-VNET-RGP'
 
            - task: TerraformTask@5
              displayName: 'Terraform Validate'
