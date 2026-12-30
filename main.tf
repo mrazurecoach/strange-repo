@@ -7,6 +7,11 @@ resource "azurerm_resource_group" "rg" {
   tags     = var.tags
 }
 
+import {
+  to = azurerm_resource_group.rg
+
+  id = "/subscriptions/df50acc3-469c-49c3-a5a2-baad19f55a45/resourceGroups/RAJU-DEV-VNET-RGP"
+}
 # Create Virtual Network
 
 resource "azurerm_virtual_network" "vnet" {
